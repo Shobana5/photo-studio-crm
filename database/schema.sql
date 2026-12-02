@@ -1,8 +1,5 @@
 -- Photo Studio CRM - MySQL Database Schema
--- Run this DDL script to set up normalized database tables with foreign key constraints & indexes.
-
-CREATE DATABASE IF NOT EXISTS photo_studio_crm;
-USE photo_studio_crm;
+-- Run this DDL script against your target database (e.g. photo_studio_crm or cloud defaultdb).
 
 -- 1. Admin Table (Single Owner / Admin)
 CREATE TABLE IF NOT EXISTS admins (
@@ -45,6 +42,7 @@ CREATE TABLE IF NOT EXISTS packages (
 -- 4. Events / Bookings Table
 CREATE TABLE IF NOT EXISTS events (
   id INT AUTO_INCREMENT PRIMARY KEY,
+  booking_ref VARCHAR(50) DEFAULT NULL,
   customer_id INT NOT NULL,
   package_id INT DEFAULT NULL,
   event_name VARCHAR(255) NOT NULL,
@@ -52,9 +50,11 @@ CREATE TABLE IF NOT EXISTS events (
   event_date DATE NOT NULL,
   start_time TIME DEFAULT NULL,
   end_time TIME DEFAULT NULL,
+  time_slot VARCHAR(50) DEFAULT 'Custom',
   location VARCHAR(255) DEFAULT NULL,
   number_of_days INT DEFAULT 1,
   total_amount DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
+  amount_due_date DATE DEFAULT NULL,
   delivery_date DATE NOT NULL,
   status ENUM('Inquiry', 'Confirmed', 'Upcoming', 'Shoot Completed', 'Editing', 'Ready for Delivery', 'Delivered', 'Cancelled') DEFAULT 'Confirmed',
   notes TEXT DEFAULT NULL,
@@ -108,3 +108,22 @@ CREATE TABLE IF NOT EXISTS expenses (
   INDEX idx_expense_category (category)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- 8. Enquiries Table (Leads before converting to Customers)
+CREATE TABLE IF NOT EXISTS enquiries (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  phone VARCHAR(50) NOT NULL,
+  email VARCHAR(255) DEFAULT NULL,
+  event_type VARCHAR(100) DEFAULT NULL,
+  enquiry_date DATE NOT NULL,
+  expected_event_date DATE DEFAULT NULL,
+  budget DECIMAL(12, 2) DEFAULT NULL,
+  notes TEXT DEFAULT NULL,
+  status ENUM('New', 'Follow Up', 'Converted', 'Lost') DEFAULT 'New',
+  converted_customer_id INT DEFAULT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_enquiries_customer FOREIGN KEY (converted_customer_id) REFERENCES customers(id) ON DELETE SET NULL ON UPDATE CASCADE,
+  INDEX idx_enquiry_status (status),
+  INDEX idx_enquiry_date (enquiry_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

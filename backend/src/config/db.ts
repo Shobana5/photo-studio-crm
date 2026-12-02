@@ -25,6 +25,7 @@ export async function initDb() {
         waitForConnections: true,
         connectionLimit: 10,
         queueLimit: 0,
+        ...(process.env.DB_SSL === 'true' ? { ssl: { rejectUnauthorized: false } } : {}),
       });
 
       // Test connection
